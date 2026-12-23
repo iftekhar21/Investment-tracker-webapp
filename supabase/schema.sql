@@ -1,26 +1,19 @@
--- Run in Supabase SQL Editor
-create extension if not exists pgcrypto;
-create table tracker_months (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, month_label text not null, planned numeric not null default 200000, actual numeric, value numeric, nifty numeric, note text, created_at timestamptz default now(), unique(user_id,month_label));
-create table tracker_funds (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, name text not null, category text not null, sip_amount numeric default 0, invested numeric default 0, current_value numeric default 0, status text default 'Active', created_at timestamptz default now());
-create table tracker_stocks (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, name text not null, qty numeric default 0, avg_price numeric default 0, current_price numeric default 0, status text default 'Holding', created_at timestamptz default now());
-create table tracker_business (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, business_name text not null, sector text, date_invested date, amount numeric default 0, stake_pct numeric, deal_type text, expected_terms text, current_value numeric default 0, status text default 'Active', next_milestone text, payout_date date, notes text, created_at timestamptz default now());
-create table tracker_ipo (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, name text not null, lots integer default 1, shares integer, amount_blocked numeric default 0, status text default 'Applied', gain_loss numeric, allotment_date date, listing_date date, created_at timestamptz default now());
-create table tracker_deployments (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, amount numeric not null, reason text, month_label text, created_at timestamptz default now());
-create table tracker_settings (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, monthly_amount numeric default 200000, assumption_pct numeric default 12, dip_fund_monthly numeric default 20000, ipo_fund_total numeric default 200000, target_amount numeric default 10000000, unique(user_id));
-create table tracker_checklist (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, item_id text not null, done boolean default false, unique(user_id,item_id));
-alter table tracker_months enable row level security;
-alter table tracker_funds enable row level security;
-alter table tracker_stocks enable row level security;
-alter table tracker_business enable row level security;
-alter table tracker_ipo enable row level security;
-alter table tracker_deployments enable row level security;
-alter table tracker_settings enable row level security;
-alter table tracker_checklist enable row level security;
-create policy "own rows only" on tracker_months for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_funds for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_stocks for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_business for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_ipo for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_deployments for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_settings for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-create policy "own rows only" on tracker_checklist for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+-- Run in Supabase Dashboard > SQL Editor
+create table if not exists public.investments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  category text not null check (category in ('mutual_fund','stocks','ipo','business')),
+  name text not null,
+  amount numeric not null check (amount > 0),
+  current_value numeric check (current_value >= 0),
+  invested_on date not null default current_date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists investments_user_date_idx on public.investments(user_id, invested_on desc);
+alter table public.investments enable row level security;
+drop policy if exists "own rows only" on public.investments;
+create policy "own rows only" on public.investments
+for all to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
