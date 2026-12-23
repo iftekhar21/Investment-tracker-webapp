@@ -13,6 +13,6 @@ export default function AiAnalysis(){
   return (<div>
     <button className="btn" onClick={run} disabled={loading}>{loading?'Analysing portfolio...':'✦ Run AI Portfolio Analysis'}</button>
     {text && <div style={{whiteSpace:'pre-wrap',lineHeight:1.7,marginTop:16,color:'#dbe4ff'}}>{text}</div>}
-    {!text && <p className="muted" style={{fontSize:13}}>Checks allocation, concentration, goal pace and category balance. Add GEMINI_API_KEY in Vercel for full AI model analysis; without it, built-in financial rules run.</p>}
+    {!text && <p className="muted" style={{fontSize:13}}>Checks allocation, concentration, goal pace and category balance.</p>}
   </div>)
 }
