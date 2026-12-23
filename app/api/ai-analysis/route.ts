@@ -19,7 +19,7 @@ export async function POST(){
   let debug='GEMINI_API_KEY not found in server environment. Add it in Vercel and redeploy.'
   if(key){
     const prompt=`You are a prudent Indian personal-finance analyst. Analyse this portfolio JSON. Give: 1) Health score /10 2) Allocation review 3) Risks/concentration 4) Goal pace 5) Next 3 concrete actions this month. No guaranteed returns, no specific buy/sell stock tip. Be concise. JSON: ${JSON.stringify(summary)}`
-    for(const model of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash']){
+    for(const model of ['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.6-flash']){
       try{
         const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
           method:'POST',
