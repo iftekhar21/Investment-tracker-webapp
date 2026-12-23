@@ -15,33 +15,34 @@ export async function POST(){
     return {c,v,pct:value?(v/value)*100:0}
   })
   const summary={invested,value,profit:value-invested,returnPct:invested?((value-invested)/invested)*100:0,goal,monthly,goalPct:(value/goal)*100,categories:cats,holdings:list.map(r=>({name:r.name,category:r.category,amount:r.amount,current:r.current_value}))}
-
-  const key=process.env.GEMINI_API_KEY
+  const key=(process.env.GEMINI_API_KEY||'').trim()
+  let debug='GEMINI_API_KEY not found in server environment. Add it in Vercel and redeploy.'
   if(key){
-    try{
-      const prompt=`You are a prudent Indian personal-finance analyst. Analyse this portfolio JSON. Give: 1) Health score /10 2) Allocation review 3) Risks/concentration 4) Goal pace for Rs ${goal} with monthly Rs ${monthly} 5) Next 3 concrete actions this month. No guaranteed returns, no specific buy/sell stock tip. Be concise. JSON: ${JSON.stringify(summary)}`
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
-      })
-      const data=await res.json()
-      const text=data?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text).join('') 
-      if(text) return NextResponse.json({analysis:text})
-    }catch{}
+    const prompt=`You are a prudent Indian personal-finance analyst. Analyse this portfolio JSON. Give: 1) Health score /10 2) Allocation review 3) Risks/concentration 4) Goal pace 5) Next 3 concrete actions this month. No guaranteed returns, no specific buy/sell stock tip. Be concise. JSON: ${JSON.stringify(summary)}`
+    for(const model of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash']){
+      try{
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json','x-goog-api-key':key},
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+        })
+        const data=await res.json()
+        const text=data?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text).join('')
+        if(res.ok && text) return NextResponse.json({analysis:text,source:model})
+        debug=`Gemini ${model} failed: HTTP ${res.status} ${data?.error?.status||''} ${data?.error?.message||JSON.stringify(data).slice(0,300)}`
+        if(res.status===401||res.status===403) break
+      }catch(e:any){ debug=`Gemini network error: ${e?.message||e}` }
+    }
   }
-  // Built-in financial rules fallback
   const lines:string[]=[]
-  lines.push(`Portfolio health: ${value===0?'No active investments yet. Add your first entry to get analysis.':''}`)
   lines.push(`Current value Rs ${Math.round(value).toLocaleString('en-IN')} | Invested Rs ${Math.round(invested).toLocaleString('en-IN')} | Return ${summary.returnPct.toFixed(2)}%`)
   lines.push(`Goal progress ${summary.goalPct.toFixed(2)}% of Rs ${goal.toLocaleString('en-IN')}. Monthly target Rs ${monthly.toLocaleString('en-IN')}.`)
   cats.forEach(c=>lines.push(`${c.c}: ${c.pct.toFixed(1)}% of portfolio`))
-  const mf=cats[0].pct, stocks=cats[1].pct, ipo=cats[2].pct, biz=cats[3].pct
-  if(mf<40) lines.push('Suggestion: Mutual fund core is below 40%. For a 4-year goal, keep core SIP as the largest part.')
-  if(stocks>40) lines.push('Risk: Direct stocks above 40% increases volatility. Review position sizing and stop-loss discipline.')
-  if(ipo>15) lines.push('Risk: IPO allocation above 15% is high. Keep IPO money as opportunity fund, not core.')
-  if(biz>30) lines.push('Risk: Business allocation above 30% is illiquid. Keep emergency fund separate.')
-  if(value>0 && mf>=40 && stocks<=40) lines.push('Allocation looks balanced for a growth goal. Continue monthly target and review quarterly, not daily.')
-  lines.push('Next actions: 1) Complete this month target. 2) Update current values/NAV. 3) Sell or exit weak IPO/business entries and log them in history.')
-  lines.push('Note: Educational analysis only, not SEBI-registered advice. Add GEMINI_API_KEY in Vercel for full AI model analysis.')
-  return NextResponse.json({analysis:lines.join('\n')})
+  if(cats[0].pct<40) lines.push('Suggestion: Mutual fund core is below 40%. Keep core SIP as largest part.')
+  if(cats[1].pct>40) lines.push('Risk: Direct stocks above 40% increases volatility.')
+  if(cats[2].pct>15) lines.push('Risk: IPO allocation above 15% is high.')
+  lines.push('Next actions: 1) Complete monthly target. 2) Update NAV/current values. 3) Review weak entries.')
+  lines.push(`DEBUG: ${debug}`)
+  lines.push('Note: Educational analysis only, not SEBI-registered advice.')
+  return NextResponse.json({analysis:lines.join('\n'),source:'fallback'})
 }
