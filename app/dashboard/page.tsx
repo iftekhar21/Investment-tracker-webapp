@@ -9,6 +9,8 @@ import AiAnalysis from '../../components/AiAnalysis'
 import BusinessDeals from '../../components/BusinessDeals'
 import Cashflow from '../../components/Cashflow'
 import Insights from '../../components/Insights'
+import Investor from '../../components/Investor'
+import { SipPlanner, Watchlist, IpoTracker } from '../../components/MarketTools'
 const labels:Record<string,string>={mutual_fund:'Mutual Funds',stocks:'Stocks',ipo:'IPO',business:'Business'}
 const icons:Record<string,string>={mutual_fund:'◈',stocks:'↗',ipo:'◎',business:'⬢'}
 export default async function DashboardPage({searchParams}:{searchParams:{view?:string}}) {
@@ -20,6 +22,9 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
   const {data:settings}=await supabase.from('user_settings').select('*').eq('user_id',user.id).single()
   const {data:deals}=await supabase.from('business_deals').select('*').order('bought_on',{ascending:false})
   const {data:cashflow}=await supabase.from('cashflow_entries').select('*').order('entry_on',{ascending:false})
+  const {data:positions}=await supabase.from('investor_positions').select('*').order('invested_on',{ascending:false})
+  const {data:watchlist}=await supabase.from('stock_watchlist').select('*').order('created_at',{ascending:false})
+  const {data:ipoApps}=await supabase.from('ipo_applications').select('*').order('applied_on',{ascending:false})
   const {data:activity}=await supabase.from('activity_log').select('*').order('created_at',{ascending:false}).limit(50)
   const GOAL=Number(settings?.goal_amount||10000000), MONTHLY=Number(settings?.monthly_target||200000)
   const all=rows??[]; const list=all.filter(r=>r.status!=='sold'); const sold=all.filter(r=>r.status==='sold')
@@ -30,8 +35,8 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
   const goalPct=Math.min((currentValue/GOAL)*100,100)
   const fmt=(n:number)=>'\u20B9'+Math.round(n).toLocaleString('en-IN')
   const cats=Object.keys(labels).map(cat=>{const items=list.filter(r=>r.category===cat);const invested=items.reduce((s,r)=>s+Number(r.amount||0),0);const value=items.reduce((s,r)=>s+Number(r.current_value||r.amount||0),0);return{cat,invested,value,share:currentValue?(value/currentValue)*100:0}})
-  const nav=[['dashboard','Dashboard'],['mutual_fund','Mutual Funds'],['stocks','Stocks'],['ipo','IPO'],['business','Business'],['cashflow','Cashflow'],['insights','Insights'],['history','History'],['activity','Activity Log'],['settings','Settings']]
-  const title=view==='dashboard'?'Your money, clearly tracked.':view==='history'?'Investment History':view==='activity'?'Activity Log':view==='settings'?'Settings':view==='cashflow'?'Cashflow':view==='insights'?'Insights & Projection':labels[view]
+  const nav=[['dashboard','Dashboard'],['mutual_fund','Mutual Funds'],['stocks','Stocks'],['ipo','IPO'],['business','Business'],['investor','As Investor'],['cashflow','Cashflow'],['insights','Insights'],['history','History'],['activity','Activity Log'],['settings','Settings']]
+  const title=view==='dashboard'?'Your money, clearly tracked.':view==='history'?'Investment History':view==='activity'?'Activity Log':view==='settings'?'Settings':view==='cashflow'?'Cashflow':view==='investor'?'As Investor':view==='insights'?'Insights & Projection':labels[view]
   const showList=view==='dashboard'||(!!labels[view]&&view!=='business')
   const historyList=view==='history'?all:filtered
   const monthInvested=list.filter(r=>String(r.invested_on).startsWith(new Date().toISOString().slice(0,7))).reduce((s,r)=>s+Number(r.amount||0),0)
@@ -77,6 +82,10 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
       </>}
 
       {view==='business' && <div style={{marginTop:24}}><BusinessDeals deals={deals??[]}/></div>}
+      {view==='investor' && <div style={{marginTop:24}}><Investor positions={positions??[]}/></div>}
+      {view==='mutual_fund' && <SipPlanner monthly={MONTHLY} goal={GOAL} currentValue={currentValue}/>}
+      {view==='stocks' && <Watchlist items={watchlist??[]}/>}
+      {view==='ipo' && <IpoTracker apps={ipoApps??[]}/>}
       {view==='cashflow' && <div style={{marginTop:24}}><Cashflow entries={cashflow??[]}/></div>}
       {view==='insights' && <div style={{marginTop:24}}><Insights currentValue={currentValue} monthly={MONTHLY} goal={GOAL} cats={cats} monthInvested={monthInvested} rows={all}/></div>}
       {view==='settings' && <section className="card" style={{marginTop:24,maxWidth:520}}><h2 style={{marginTop:0}}>Editable Fields</h2>
