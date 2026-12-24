@@ -11,7 +11,7 @@ export default function Insights({currentValue,monthly,goal,cats,monthInvested,r
   const target:Record<string,number>={mutual_fund:55,stocks:25,ipo:5,business:15}
   function exportCsv(){
     const head='name,category,invested,current_value,invested_on,status\n'
-    const body=rows.map(r=>[JSON.stringify(r.name),r.category,r.amount,r.current_value||r.amount,r.invested_on,r.status||'active'].join(',')).join('\n')
+    const body=rows.map(r=>{const current=r.current_value===null||r.current_value===undefined?r.amount:r.current_value;return[JSON.stringify(r.name),r.category,r.amount,current,r.invested_on,r.status||'active'].join(',')}).join('\n')
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'}));a.download='wealthtrack-export.csv';a.click()
   }
   return (<div style={{display:'grid',gap:16}}>

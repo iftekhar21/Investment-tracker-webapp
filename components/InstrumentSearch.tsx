@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from 'react'
-type Result={code:string,name:string,sub:string}
+type Result={code:string,name:string,sub:string,exchange?:string}
 export default function InstrumentSearch({type,placeholder,value,onSelect}:{
   type:'stock'|'mf', placeholder:string, value:string,
   onSelect:(r:Result)=>void

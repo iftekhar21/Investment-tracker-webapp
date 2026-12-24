@@ -4,6 +4,7 @@ create table if not exists public.investor_positions (
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
   business_name text not null, partner text, capital numeric not null default 0,
   profit_share_pct numeric, expected_monthly numeric default 0,
+  capital_returned numeric not null default 0,
   received numeric not null default 0, status text not null default 'active',
   invested_on date default current_date, exit_date date, notes text,
   created_at timestamptz default now()
@@ -11,7 +12,7 @@ create table if not exists public.investor_positions (
 create table if not exists public.stock_watchlist (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
-  symbol text not null, cmp numeric, buy_below numeric, target numeric, stop_loss numeric,
+  symbol text not null, exchange text default 'NSE', cmp numeric, buy_below numeric, target numeric, stop_loss numeric,
   notes text, created_at timestamptz default now()
 );
 create table if not exists public.ipo_applications (

@@ -8,10 +8,11 @@ export async function POST(){
   const {data:settings}=await supabase.from('user_settings').select('*').eq('user_id',user.id).single()
   const list=rows??[]
   const invested=list.reduce((s,r)=>s+Number(r.amount||0),0)
-  const value=list.reduce((s,r)=>s+Number(r.current_value||r.amount||0),0)
+  const valueFor=(r:any)=>r.current_value===null||r.current_value===undefined?Number(r.amount||0):Number(r.current_value)
+  const value=list.reduce((s,r)=>s+valueFor(r),0)
   const goal=Number(settings?.goal_amount||10000000), monthly=Number(settings?.monthly_target||200000)
   const cats=['mutual_fund','stocks','ipo','business'].map(c=>{
-    const v=list.filter(r=>r.category===c).reduce((s,r)=>s+Number(r.current_value||r.amount||0),0)
+    const v=list.filter(r=>r.category===c).reduce((s,r)=>s+valueFor(r),0)
     return {c,v,pct:value?(v/value)*100:0}
   })
   const summary={invested,value,profit:value-invested,returnPct:invested?((value-invested)/invested)*100:0,goal,monthly,goalPct:(value/goal)*100,categories:cats,holdings:list.map(r=>({name:r.name,category:r.category,amount:r.amount,current:r.current_value}))}

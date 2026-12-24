@@ -27,7 +27,8 @@ export async function GET(req:NextRequest){
       .map((r:any)=>({
         code:String(r.symbol).replace(/\.(NS|BO)$/,''),
         name:r.longname||r.shortname||r.symbol,
-        sub:`${r.symbol} · ${r.exchDisp||(String(r.symbol).endsWith('.BO')?'BSE':'NSE')}`
+        sub:`${r.symbol} · ${r.exchDisp||(String(r.symbol).endsWith('.BO')?'BSE':'NSE')}`,
+        exchange:String(r.symbol).endsWith('.BO')?'BSE':'NSE'
       }))
     return NextResponse.json({results})
   }catch(e:any){

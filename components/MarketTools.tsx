@@ -33,14 +33,14 @@ export function SipPlanner({monthly,goal,currentValue}:{monthly:number,goal:numb
 
 export function Watchlist({items}:{items:any[]}){
   const router=useRouter()
-  const [f,setF]=useState({symbol:'',cmp:'',buy_below:'',target:'',stop_loss:''})
+  const [f,setF]=useState({symbol:'',exchange:'NSE',cmp:'',buy_below:'',target:'',stop_loss:''})
   const set=(k:string,v:string)=>setF({...f,[k]:v})
   async function add(e:React.FormEvent){
     e.preventDefault(); const supabase=createClient(); const {data:{user}}=await supabase.auth.getUser()
     if(!user) return alert('Login again')
-    const {error}=await supabase.from('stock_watchlist').insert({user_id:user.id,symbol:f.symbol.toUpperCase(),cmp:f.cmp?Number(f.cmp):null,buy_below:f.buy_below?Number(f.buy_below):null,target:f.target?Number(f.target):null,stop_loss:f.stop_loss?Number(f.stop_loss):null})
+    const {error}=await supabase.from('stock_watchlist').insert({user_id:user.id,symbol:f.symbol.toUpperCase(),exchange:f.exchange,cmp:f.cmp?Number(f.cmp):null,buy_below:f.buy_below?Number(f.buy_below):null,target:f.target?Number(f.target):null,stop_loss:f.stop_loss?Number(f.stop_loss):null})
     if(error) return alert(error.message)
-    setF({symbol:'',cmp:'',buy_below:'',target:'',stop_loss:''}); router.refresh()
+    setF({symbol:'',exchange:'NSE',cmp:'',buy_below:'',target:'',stop_loss:''}); router.refresh()
   }
   async function updateCmp(w:any){
     const v=prompt(`Current price (CMP) for ${w.symbol}?`); if(!v) return
@@ -49,7 +49,7 @@ export function Watchlist({items}:{items:any[]}){
   async function remove(id:string){ const supabase=createClient(); await supabase.from('stock_watchlist').delete().eq('id',id); router.refresh() }
   return (<article className="card" style={{marginTop:16}}><h2 style={{marginTop:0}}>✦ Stock Watchlist — Buy Zone Alerts</h2>
     <form onSubmit={add} style={{display:'grid',gridTemplateColumns:'repeat(5,1fr) auto',gap:12,alignItems:'end'}}>
-      <label style={L}>Search stock<InstrumentSearch type="stock" placeholder="Type company..." value={f.symbol} onSelect={r=>set('symbol',r.code)}/></label>
+      <label style={L}>Search stock<InstrumentSearch type="stock" placeholder="Type company..." value={f.symbol} onSelect={r=>setF({...f,symbol:r.code,exchange:r.exchange||'NSE'})}/></label>
       <label style={L}>CMP Rs<input type="number" step="any" value={f.cmp} onChange={e=>set('cmp',e.target.value)}/></label>
       <label style={L}>Buy below Rs<input type="number" step="any" value={f.buy_below} onChange={e=>set('buy_below',e.target.value)}/></label>
       <label style={L}>Target Rs<input type="number" step="any" value={f.target} onChange={e=>set('target',e.target.value)}/></label>
@@ -92,6 +92,8 @@ export function IpoTracker({apps}:{apps:any[]}){
     const supabase=createClient(); const patch:any={status}
     if(status==='allotted'||status==='listed'){ const v=prompt('Allotted shares?'); if(v===null) return; patch.allotted_shares=Number(v) }
     if(status==='listed'){ const v=prompt('Listing price Rs?'); if(v===null) return; patch.listing_price=Number(v) }
+    if(status==='applied') patch.blocked=Number(a.blocked||0)
+    else patch.blocked=0
     const {error}=await supabase.from('ipo_applications').update(patch).eq('id',a.id)
     if(error) return alert(error.message)
     await logActivity('IPO status',`${a.company} -> ${status}`); router.refresh()
@@ -115,7 +117,14 @@ export function IpoTracker({apps}:{apps:any[]}){
         <div style={{display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
           <div><b>{a.company}</b> <span style={{fontSize:11,background:'#26335c',padding:'3px 9px',borderRadius:999}}>{String(a.status).toUpperCase()}</span>
             <div className="muted" style={{fontSize:13}}>{a.lots} lots · {a.lot_size||'—'} shares/lot · Rs {a.price||'—'} · Applied {a.applied_on}{a.allotted_shares?` · Allotted ${a.allotted_shares}`:''}{a.listing_price?` · Listed Rs ${a.listing_price}`:''}</div></div>
-          <div style={{textAlign:'right'}}><b>{fmt(Number(a.blocked||0))}</b><div className="muted" style={{fontSize:12}}>blocked</div>
+          <div style={{textAlign:'right'}}>
+            {a.status==='applied'?<>
+              <b>{fmt(Number(a.blocked||0))}</b><div className="muted" style={{fontSize:12}}>blocked</div>
+            </>:a.status==='not_allotted'?<>
+              <b>{fmt(0)}</b><div className="muted" style={{fontSize:12}}>released / refunded</div>
+            </>:<>
+              <b>{fmt(Number(a.allotted_shares||0)*Number(a.price||0))}</b><div className="muted" style={{fontSize:12}}>invested</div>
+            </>}
             {g!==null&&<div className={g>=0?'positive':'negative'} style={{fontSize:13}}>{g>=0?'+':''}{fmt(g)} gain</div>}</div>
         </div>
         <div style={{display:'flex',gap:8,marginTop:9,flexWrap:'wrap'}}>

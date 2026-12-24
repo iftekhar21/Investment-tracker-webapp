@@ -20,9 +20,9 @@ export default function InvestmentActions({id,name,status,category}:{id:string,n
     if(error) return alert(error.message)
     await logActivity('Deleted investment',name); router.refresh()
   }
-  async function saveLink(code:string){
+  async function saveLink(code:string,exchange?:string){
     const supabase=createClient()
-    const patch=category==='mutual_fund'?{scheme_code:code}:{symbol:code}
+    const patch=category==='mutual_fund'?{scheme_code:code}:{symbol:code,exchange:exchange||undefined}
     const {error}=await supabase.from('investments').update(patch).eq('id',id)
     if(error) return alert(error.message)
     await logActivity('Linked live price',`${name} -> ${code}`)
@@ -35,7 +35,7 @@ export default function InvestmentActions({id,name,status,category}:{id:string,n
     {linking&&<div style={{width:'100%',minWidth:260,marginTop:6}}>
       <InstrumentSearch type={category==='mutual_fund'?'mf':'stock'}
         placeholder={category==='mutual_fund'?'Type fund name...':'Type company name...'}
-        value="" onSelect={r=>saveLink(r.code)}/>
+        value="" onSelect={r=>saveLink(r.code,r.exchange)}/>
       <div className="muted" style={{fontSize:12,marginTop:6}}>List se select karo, code auto save ho jayega.</div>
     </div>}
   </div>)

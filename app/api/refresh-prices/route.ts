@@ -36,7 +36,7 @@ export async function POST(){
         price=await mfNav(r.scheme_code)
       }else{
         if(!r.symbol){ skipped.push(`${r.name}: symbol not linked`); continue }
-        price=await stockPrice(r.symbol, r.extra?.exchange)
+        price=await stockPrice(r.symbol, r.exchange || r.extra?.exchange)
       }
       const units=Number(r.units||0)
       const patch:any={last_price:price,last_updated_at:new Date().toISOString()}
@@ -51,7 +51,7 @@ export async function POST(){
   let watchUpdated=0
   for(const w of watch??[]){
     try{
-      const price=await stockPrice(w.symbol)
+      const price=await stockPrice(w.symbol, w.exchange || w.extra?.exchange)
       await supabase.from('stock_watchlist').update({cmp:price}).eq('id',w.id)
       watchUpdated++
     }catch(e:any){ errors.push(`Watchlist ${w.symbol}: ${e?.message||e}`) }

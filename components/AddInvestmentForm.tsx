@@ -14,9 +14,14 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund',locked=
     const supabase=createClient(); const {data:{user}}=await supabase.auth.getUser()
     if(!user){setLoading(false);return alert('Please login again')}
     const amount=Number(f.amount)
-    let current=Number(f.current_value||0)
-    if(!current && f.units && f.price) current=Number(f.units)*Number(f.price)
-    if(!current) current=amount
+    let current: number
+    if(f.current_value.trim()!== ''){
+      current=Number(f.current_value)
+    }else if(f.units.trim()!=='' && f.price.trim()!=='' && Number(f.units)>0 && Number(f.price)>0){
+      current=Number(f.units)*Number(f.price)
+    }else{
+      current=amount
+    }
     const {error}=await supabase.from('investments').insert({
       user_id:user.id,category:f.category,name:f.name,amount,current_value:current,
       invested_on:f.invested_on,units:f.units?Number(f.units):null,price:f.price?Number(f.price):null,
@@ -54,7 +59,7 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund',locked=
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
         <label style={L}>Buy price ₹<input type="number" step="0.01" value={f.price} onChange={e=>set('price',e.target.value)}/></label>
         <label style={L}>Quantity<input type="number" step="1" value={f.units} onChange={e=>set('units',e.target.value)}/></label>
-        <label style={L}>Search stock (live price auto-link)<InstrumentSearch type="stock" placeholder="Type company... e.g. Reliance" value={f.symbol} onSelect={r=>setF({...f,symbol:r.code,name:f.name||r.name})}/></label>
+        <label style={L}>Search stock (live price auto-link)<InstrumentSearch type="stock" placeholder="Type company... e.g. Reliance" value={f.symbol} onSelect={r=>setF({...f,symbol:r.code,name:f.name||r.name,exchange:r.exchange||f.exchange})}/></label>
         <label style={L}>Exchange<select value={f.exchange} onChange={e=>set('exchange',e.target.value)}><option>NSE</option><option>BSE</option></select></label>
       </div>
     </>}
@@ -62,7 +67,7 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund',locked=
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
         <label style={L}>Issue price ₹<input type="number" step="0.01" value={f.price} onChange={e=>set('price',e.target.value)}/></label>
         <label style={L}>Shares allotted<input type="number" step="1" value={f.units} onChange={e=>set('units',e.target.value)}/></label>
-        <label style={L}>Search after listing (optional)<InstrumentSearch type="stock" placeholder="Type company name..." value={f.symbol} onSelect={r=>setF({...f,symbol:r.code})}/></label>
+        <label style={L}>Search after listing (optional)<InstrumentSearch type="stock" placeholder="Type company name..." value={f.symbol} onSelect={r=>setF({...f,symbol:r.code,exchange:r.exchange||f.exchange})}/></label>
         <label style={L}>Lots applied<input type="number" step="1" value={f.lots} onChange={e=>set('lots',e.target.value)}/></label>
       </div>
     </>}

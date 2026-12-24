@@ -31,11 +31,12 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
   const all=rows??[]; const list=all.filter(r=>r.status!=='sold'); const sold=all.filter(r=>r.status==='sold')
   const filtered=labels[view]?list.filter(r=>r.category===view):list
   const totalInvested=list.reduce((s,r)=>s+Number(r.amount||0),0)
-  const currentValue=list.reduce((s,r)=>s+Number(r.current_value||r.amount||0),0)
+  const valueFor=(r:any)=>r.current_value===null||r.current_value===undefined?Number(r.amount||0):Number(r.current_value)
+  const currentValue=list.reduce((s,r)=>s+valueFor(r),0)
   const profit=currentValue-totalInvested; const returnPct=totalInvested?(profit/totalInvested)*100:0
   const goalPct=Math.min((currentValue/GOAL)*100,100)
   const fmt=(n:number)=>'\u20B9'+Math.round(n).toLocaleString('en-IN')
-  const cats=Object.keys(labels).map(cat=>{const items=list.filter(r=>r.category===cat);const invested=items.reduce((s,r)=>s+Number(r.amount||0),0);const value=items.reduce((s,r)=>s+Number(r.current_value||r.amount||0),0);return{cat,invested,value,share:currentValue?(value/currentValue)*100:0}})
+  const cats=Object.keys(labels).map(cat=>{const items=list.filter(r=>r.category===cat);const invested=items.reduce((s,r)=>s+Number(r.amount||0),0);const value=items.reduce((s,r)=>s+valueFor(r),0);return{cat,invested,value,share:currentValue?(value/currentValue)*100:0}})
   const nav=[['dashboard','Dashboard'],['mutual_fund','Mutual Funds'],['stocks','Stocks'],['ipo','IPO'],['business','Business'],['investor','As Investor'],['cashflow','Cashflow'],['insights','Insights'],['history','History'],['activity','Activity Log'],['settings','Settings']]
   const title=view==='dashboard'?'Your money, clearly tracked.':view==='history'?'Investment History':view==='activity'?'Activity Log':view==='settings'?'Settings':view==='cashflow'?'Cashflow':view==='investor'?'As Investor':view==='insights'?'Insights & Projection':labels[view]
   const showList=view==='dashboard'||(!!labels[view]&&view!=='business')
@@ -104,7 +105,7 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
           <AddInvestmentForm key={view} defaultCategory={labels[view]?view:'mutual_fund'} locked={!!labels[view]}/></article>}
         <article className="card"><h2 style={{marginTop:0}}>{view==='history'?'All Investments — Active + Sold':labels[view]?labels[view]+' Holdings':'Recent Investments'}</h2>
           {historyList.length===0?<div style={{textAlign:'center',padding:36}}><div style={{fontSize:40}}>◈</div><b>No entries here yet</b><p className="muted">Add your first entry from the form.</p></div>
-          :historyList.map(r=>{const gain=Number(r.current_value||r.amount)-Number(r.amount);return(
+          :historyList.map(r=>{const gain=valueFor(r)-Number(r.amount);return(
             <div key={r.id} style={{display:'flex',justifyContent:'space-between',gap:14,padding:'15px 0',borderBottom:'1px solid #1e2a47',flexWrap:'wrap'}}>
               <div><b>{r.name}</b> {r.status==='sold'&&<span style={{fontSize:11,background:'#26335c',padding:'3px 8px',borderRadius:999}}>SOLD</span>}
                 <div className="muted" style={{fontSize:13}}>{labels[r.category]||r.category} · {r.invested_on}
@@ -115,7 +116,7 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
                 {!r.symbol&&!r.scheme_code&&(r.category==='stocks'||r.category==='ipo'||r.category==='mutual_fund')&&r.status!=='sold'&&<div className="muted" style={{fontSize:12}}>Live price not linked — Link Live dabao</div>}
                 {r.notes&&<div className="muted" style={{fontSize:13}}>{r.notes}</div>}
                 <InvestmentActions id={r.id} name={r.name} status={r.status||'active'} category={r.category}/></div>
-              <div style={{textAlign:'right'}}><b>{fmt(Number(r.current_value||r.amount))}</b>
+              <div style={{textAlign:'right'}}><b>{fmt(valueFor(r))}</b>
                 <div className={gain>=0?'positive':'negative'} style={{fontSize:13}}>{gain>=0?'+':''}{fmt(gain)}</div>
                 <div className="muted" style={{fontSize:12}}>Invested {fmt(Number(r.amount))}</div></div>
             </div>)})}
