@@ -1,9 +1,11 @@
 "use client"
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import InstrumentSearch from './InstrumentSearch'
 import { createClient } from '../lib/supabase/client'
 import { logActivity } from '../lib/activity'
 export default function InvestmentActions({id,name,status,category}:{id:string,name:string,status:string,category?:string}){
-  const router=useRouter()
+  const router=useRouter(); const [linking,setLinking]=useState(false)
   async function sell(){
     const v=prompt(`Sold value for ${name} (Rs)?`); if(!v) return
     const supabase=createClient()
@@ -18,22 +20,23 @@ export default function InvestmentActions({id,name,status,category}:{id:string,n
     if(error) return alert(error.message)
     await logActivity('Deleted investment',name); router.refresh()
   }
-  async function linkLive(){
+  async function saveLink(code:string){
     const supabase=createClient()
-    if(category==='mutual_fund'){
-      const v=prompt(`Scheme code for ${name}? (search at api.mfapi.in/mf/search?q=fundname)`); if(!v) return
-      const {error}=await supabase.from('investments').update({scheme_code:v.trim()}).eq('id',id)
-      if(error) return alert(error.message)
-    }else{
-      const v=prompt(`NSE symbol for ${name}? (e.g. RELIANCE, TCS, INFY)`); if(!v) return
-      const {error}=await supabase.from('investments').update({symbol:v.trim().toUpperCase()}).eq('id',id)
-      if(error) return alert(error.message)
-    }
-    await logActivity('Linked live price',name); router.refresh()
+    const patch=category==='mutual_fund'?{scheme_code:code}:{symbol:code}
+    const {error}=await supabase.from('investments').update(patch).eq('id',id)
+    if(error) return alert(error.message)
+    await logActivity('Linked live price',`${name} -> ${code}`)
+    setLinking(false); router.refresh()
   }
   return (<div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
-    {(category==='stocks'||category==='ipo'||category==='mutual_fund')&&status!=='sold'&&<button className="btn btn-ghost" style={{padding:'7px 12px'}} onClick={linkLive}>Link Live</button>}
+    {(category==='stocks'||category==='ipo'||category==='mutual_fund')&&status!=='sold'&&<button className="btn btn-ghost" style={{padding:'7px 12px'}} onClick={()=>setLinking(!linking)}>Link Live</button>}
     {status!=='sold' && <button className="btn btn-ghost" style={{padding:'7px 12px'}} onClick={sell}>Sell</button>}
     <button className="btn btn-ghost" style={{padding:'7px 12px',color:'#ff7a90'}} onClick={remove}>Delete</button>
+    {linking&&<div style={{width:'100%',minWidth:260,marginTop:6}}>
+      <InstrumentSearch type={category==='mutual_fund'?'mf':'stock'}
+        placeholder={category==='mutual_fund'?'Type fund name...':'Type company name...'}
+        value="" onSelect={r=>saveLink(r.code)}/>
+      <div className="muted" style={{fontSize:12,marginTop:6}}>List se select karo, code auto save ho jayega.</div>
+    </div>}
   </div>)
 }

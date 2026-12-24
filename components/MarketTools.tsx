@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '../lib/supabase/client'
 import { logActivity } from '../lib/activity'
+import InstrumentSearch from './InstrumentSearch'
 const fmt=(n:number)=>'Rs '+Math.round(n).toLocaleString('en-IN')
 const L={fontSize:13,color:'#93a4c3',display:'grid',gap:7} as React.CSSProperties
 
@@ -48,7 +49,7 @@ export function Watchlist({items}:{items:any[]}){
   async function remove(id:string){ const supabase=createClient(); await supabase.from('stock_watchlist').delete().eq('id',id); router.refresh() }
   return (<article className="card" style={{marginTop:16}}><h2 style={{marginTop:0}}>✦ Stock Watchlist — Buy Zone Alerts</h2>
     <form onSubmit={add} style={{display:'grid',gridTemplateColumns:'repeat(5,1fr) auto',gap:12,alignItems:'end'}}>
-      <label style={L}>Symbol<input required placeholder="RELIANCE" value={f.symbol} onChange={e=>set('symbol',e.target.value)}/></label>
+      <label style={L}>Search stock<InstrumentSearch type="stock" placeholder="Type company..." value={f.symbol} onSelect={r=>set('symbol',r.code)}/></label>
       <label style={L}>CMP Rs<input type="number" step="any" value={f.cmp} onChange={e=>set('cmp',e.target.value)}/></label>
       <label style={L}>Buy below Rs<input type="number" step="any" value={f.buy_below} onChange={e=>set('buy_below',e.target.value)}/></label>
       <label style={L}>Target Rs<input type="number" step="any" value={f.target} onChange={e=>set('target',e.target.value)}/></label>
