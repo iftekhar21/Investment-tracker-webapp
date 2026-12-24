@@ -6,7 +6,7 @@ import { logActivity } from '../lib/activity'
 export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defaultCategory?:string}) {
   const router=useRouter(); const [loading,setLoading]=useState(false)
   const today=new Date().toISOString().slice(0,10)
-  const [f,setF]=useState({category:defaultCategory,name:'',amount:'',current_value:'',invested_on:today,units:'',price:'',notes:'',folio:'',exchange:'NSE',lots:'',partner:''})
+  const [f,setF]=useState({category:defaultCategory,name:'',amount:'',current_value:'',invested_on:today,units:'',price:'',notes:'',folio:'',exchange:'NSE',lots:'',partner:'',symbol:'',scheme_code:''})
   const set=(k:string,v:string)=>setF({...f,[k]:v})
   async function submit(e:React.FormEvent){
     e.preventDefault(); setLoading(true)
@@ -20,7 +20,7 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defau
       user_id:user.id,category:f.category,name:f.name,amount,current_value:current,
       invested_on:f.invested_on,units:f.units?Number(f.units):null,price:f.price?Number(f.price):null,
       notes:f.notes||null,status:'active',
-      extra:{folio:f.folio,exchange:f.exchange,lots:f.lots,partner:f.partner}
+      symbol:f.symbol?f.symbol.toUpperCase():null,scheme_code:f.scheme_code||null,extra:{folio:f.folio,exchange:f.exchange,lots:f.lots,partner:f.partner}
     })
     setLoading(false); if(error) return alert(error.message)
     await logActivity('Added investment',`${f.category}: ${f.name} Rs ${amount}`)
@@ -39,12 +39,14 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defau
         <label style={L}>NAV ₹<input type="number" step="0.0001" placeholder="85.42" value={f.price} onChange={e=>set('price',e.target.value)}/></label>
         <label style={L}>Units<input type="number" step="0.0001" placeholder="585.21" value={f.units} onChange={e=>set('units',e.target.value)}/></label>
       </div>
+      <label style={L}>Scheme code (for live NAV)<input placeholder="e.g. 125497" value={f.scheme_code} onChange={e=>set('scheme_code',e.target.value)}/></label>
       <label style={L}>Folio number (optional)<input placeholder="Folio" value={f.folio} onChange={e=>set('folio',e.target.value)}/></label>
     </>}
     {f.category==='stocks' && <>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
         <label style={L}>Buy price ₹<input type="number" step="0.01" value={f.price} onChange={e=>set('price',e.target.value)}/></label>
         <label style={L}>Quantity<input type="number" step="1" value={f.units} onChange={e=>set('units',e.target.value)}/></label>
+        <label style={L}>NSE Symbol (live price)<input placeholder="RELIANCE" value={f.symbol} onChange={e=>set('symbol',e.target.value)}/></label>
         <label style={L}>Exchange<select value={f.exchange} onChange={e=>set('exchange',e.target.value)}><option>NSE</option><option>BSE</option></select></label>
       </div>
     </>}
@@ -52,6 +54,7 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defau
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
         <label style={L}>Issue price ₹<input type="number" step="0.01" value={f.price} onChange={e=>set('price',e.target.value)}/></label>
         <label style={L}>Shares allotted<input type="number" step="1" value={f.units} onChange={e=>set('units',e.target.value)}/></label>
+        <label style={L}>Symbol after listing<input placeholder="Optional" value={f.symbol} onChange={e=>set('symbol',e.target.value)}/></label>
         <label style={L}>Lots applied<input type="number" step="1" value={f.lots} onChange={e=>set('lots',e.target.value)}/></label>
       </div>
     </>}

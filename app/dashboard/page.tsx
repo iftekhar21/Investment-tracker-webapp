@@ -11,6 +11,7 @@ import Cashflow from '../../components/Cashflow'
 import Insights from '../../components/Insights'
 import Investor from '../../components/Investor'
 import { SipPlanner, Watchlist, IpoTracker } from '../../components/MarketTools'
+import RefreshPrices from '../../components/RefreshPrices'
 const labels:Record<string,string>={mutual_fund:'Mutual Funds',stocks:'Stocks',ipo:'IPO',business:'Business'}
 const icons:Record<string,string>={mutual_fund:'◈',stocks:'↗',ipo:'◎',business:'⬢'}
 export default async function DashboardPage({searchParams}:{searchParams:{view?:string}}) {
@@ -62,7 +63,7 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
       <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
         <div><p className="muted" style={{margin:0}}>Welcome back</p>
         <h1 style={{margin:'4px 0',fontSize:'clamp(28px,4vw,42px)'}}>{title}</h1>
-        <p className="muted" style={{margin:0}}>{user.email}</p></div><LogoutButton/></header>
+        <p className="muted" style={{margin:0}}>{user.email}</p></div><div style={{display:'flex',gap:10,alignItems:'start',flexWrap:'wrap'}}><RefreshPrices/><LogoutButton/></div></header>
 
       {view==='dashboard' && <>
         <section className="grid" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:16,marginTop:28}}>
@@ -110,8 +111,10 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
                 {r.units?` · ${r.category==='mutual_fund'?'Units':r.category==='business'?'Ownership %':'Qty'} ${r.units}`:''}
                 {r.price?` · ${r.category==='mutual_fund'?'NAV':'Price'} ₹${r.price}`:''}
                 {r.sold_on?` · Sold ${r.sold_on} for ${fmt(Number(r.sold_value||0))}`:''}</div>
+                {r.last_price&&<div style={{fontSize:13}}><span className="positive">Live {r.category==='mutual_fund'?'NAV':'price'} Rs {r.last_price}</span><span className="muted"> · {r.symbol||('Scheme '+r.scheme_code)} · updated {r.last_updated_at?new Date(r.last_updated_at).toLocaleString('en-IN'):''}</span></div>}
+                {!r.symbol&&!r.scheme_code&&(r.category==='stocks'||r.category==='ipo'||r.category==='mutual_fund')&&r.status!=='sold'&&<div className="muted" style={{fontSize:12}}>Live price not linked — Link Live dabao</div>}
                 {r.notes&&<div className="muted" style={{fontSize:13}}>{r.notes}</div>}
-                <InvestmentActions id={r.id} name={r.name} status={r.status||'active'}/></div>
+                <InvestmentActions id={r.id} name={r.name} status={r.status||'active'} category={r.category}/></div>
               <div style={{textAlign:'right'}}><b>{fmt(Number(r.current_value||r.amount))}</b>
                 <div className={gain>=0?'positive':'negative'} style={{fontSize:13}}>{gain>=0?'+':''}{fmt(gain)}</div>
                 <div className="muted" style={{fontSize:12}}>Invested {fmt(Number(r.amount))}</div></div>
