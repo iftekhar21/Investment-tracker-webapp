@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '../lib/supabase/client'
 import { logActivity } from '../lib/activity'
 import InstrumentSearch from './InstrumentSearch'
-export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defaultCategory?:string}) {
+export default function AddInvestmentForm({defaultCategory='mutual_fund',locked=false}:{defaultCategory?:string,locked?:boolean}) {
   const router=useRouter(); const [loading,setLoading]=useState(false)
   const today=new Date().toISOString().slice(0,10)
   const [f,setF]=useState({category:defaultCategory,name:'',amount:'',current_value:'',invested_on:today,units:'',price:'',notes:'',folio:'',exchange:'NSE',lots:'',partner:'',symbol:'',scheme_code:''})
@@ -29,9 +29,16 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund'}:{defau
   }
   const L={fontSize:13,color:'#93a4c3',display:'grid',gap:7} as React.CSSProperties
   return (<form onSubmit={submit} style={{display:'grid',gap:14}}>
-    <label style={L}>Category<select value={f.category} onChange={e=>set('category',e.target.value)}>
-      <option value="mutual_fund">Mutual Fund</option><option value="stocks">Stocks</option>
-      <option value="ipo">IPO</option><option value="business">Business</option></select></label>
+    {locked
+      ? <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <span className="muted" style={{fontSize:13}}>Category</span>
+          <span style={{fontSize:12,fontWeight:800,background:'#26335c',padding:'5px 12px',borderRadius:999}}>
+            {f.category==='mutual_fund'?'Mutual Fund':f.category==='stocks'?'Stocks':f.category==='ipo'?'IPO':'Business'}
+          </span>
+        </div>
+      : <label style={L}>Category<select value={f.category} onChange={e=>set('category',e.target.value)}>
+          <option value="mutual_fund">Mutual Fund</option><option value="stocks">Stocks</option>
+          <option value="ipo">IPO</option><option value="business">Business</option></select></label>}
     <label style={L}>{f.category==='stocks'?'Stock name / symbol':f.category==='ipo'?'IPO company':f.category==='business'?'Business name':'Fund name'}
       <input required placeholder="Name" value={f.name} onChange={e=>set('name',e.target.value)}/></label>
 

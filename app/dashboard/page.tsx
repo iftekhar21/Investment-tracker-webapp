@@ -101,7 +101,7 @@ export default async function DashboardPage({searchParams}:{searchParams:{view?:
       {(showList||view==='history') && (
       <section className="grid" style={{display:'grid',gridTemplateColumns:view==='history'?'1fr':'380px 1fr',gap:16,marginTop:16,alignItems:'start'}}>
         {view!=='history' && <article className="card"><h2 style={{marginTop:0}}>Add {labels[view]||'Investment'}</h2>
-          <AddInvestmentForm defaultCategory={labels[view]?view:'mutual_fund'}/></article>}
+          <AddInvestmentForm key={view} defaultCategory={labels[view]?view:'mutual_fund'} locked={!!labels[view]}/></article>}
         <article className="card"><h2 style={{marginTop:0}}>{view==='history'?'All Investments — Active + Sold':labels[view]?labels[view]+' Holdings':'Recent Investments'}</h2>
           {historyList.length===0?<div style={{textAlign:'center',padding:36}}><div style={{fontSize:40}}>◈</div><b>No entries here yet</b><p className="muted">Add your first entry from the form.</p></div>
           :historyList.map(r=>{const gain=Number(r.current_value||r.amount)-Number(r.amount);return(
