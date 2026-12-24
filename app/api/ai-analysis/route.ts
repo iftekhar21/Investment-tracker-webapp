@@ -7,8 +7,8 @@ export async function POST(){
   const {data:rows}=await supabase.from('investments').select('*').eq('status','active')
   const {data:settings}=await supabase.from('user_settings').select('*').eq('user_id',user.id).single()
   const list=rows??[]
-  const invested=list.reduce((s,r)=>s+Number(r.amount||0),0)
   const valueFor=(r:any)=>r.current_value===null||r.current_value===undefined?Number(r.amount||0):Number(r.current_value)
+  const invested=list.reduce((s,r)=>s+Number(r.amount||0),0)
   const value=list.reduce((s,r)=>s+valueFor(r),0)
   const goal=Number(settings?.goal_amount||10000000), monthly=Number(settings?.monthly_target||200000)
   const cats=['mutual_fund','stocks','ipo','business'].map(c=>{

@@ -14,14 +14,10 @@ export default function AddInvestmentForm({defaultCategory='mutual_fund',locked=
     const supabase=createClient(); const {data:{user}}=await supabase.auth.getUser()
     if(!user){setLoading(false);return alert('Please login again')}
     const amount=Number(f.amount)
-    let current: number
-    if(f.current_value.trim()!== ''){
-      current=Number(f.current_value)
-    }else if(f.units.trim()!=='' && f.price.trim()!=='' && Number(f.units)>0 && Number(f.price)>0){
-      current=Number(f.units)*Number(f.price)
-    }else{
-      current=amount
-    }
+    let current:number
+    if(f.current_value.trim()!=='') current=Number(f.current_value)
+    else if(f.units.trim()!==''&&f.price.trim()!==''&&Number(f.units)>0&&Number(f.price)>0) current=Number(f.units)*Number(f.price)
+    else current=amount
     const {error}=await supabase.from('investments').insert({
       user_id:user.id,category:f.category,name:f.name,amount,current_value:current,
       invested_on:f.invested_on,units:f.units?Number(f.units):null,price:f.price?Number(f.price):null,

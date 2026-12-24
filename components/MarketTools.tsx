@@ -92,8 +92,6 @@ export function IpoTracker({apps}:{apps:any[]}){
     const supabase=createClient(); const patch:any={status}
     if(status==='allotted'||status==='listed'){ const v=prompt('Allotted shares?'); if(v===null) return; patch.allotted_shares=Number(v) }
     if(status==='listed'){ const v=prompt('Listing price Rs?'); if(v===null) return; patch.listing_price=Number(v) }
-    if(status==='applied') patch.blocked=Number(a.blocked||0)
-    else patch.blocked=0
     const {error}=await supabase.from('ipo_applications').update(patch).eq('id',a.id)
     if(error) return alert(error.message)
     await logActivity('IPO status',`${a.company} -> ${status}`); router.refresh()
@@ -117,14 +115,7 @@ export function IpoTracker({apps}:{apps:any[]}){
         <div style={{display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
           <div><b>{a.company}</b> <span style={{fontSize:11,background:'#26335c',padding:'3px 9px',borderRadius:999}}>{String(a.status).toUpperCase()}</span>
             <div className="muted" style={{fontSize:13}}>{a.lots} lots · {a.lot_size||'—'} shares/lot · Rs {a.price||'—'} · Applied {a.applied_on}{a.allotted_shares?` · Allotted ${a.allotted_shares}`:''}{a.listing_price?` · Listed Rs ${a.listing_price}`:''}</div></div>
-          <div style={{textAlign:'right'}}>
-            {a.status==='applied'?<>
-              <b>{fmt(Number(a.blocked||0))}</b><div className="muted" style={{fontSize:12}}>blocked</div>
-            </>:a.status==='not_allotted'?<>
-              <b>{fmt(0)}</b><div className="muted" style={{fontSize:12}}>released / refunded</div>
-            </>:<>
-              <b>{fmt(Number(a.allotted_shares||0)*Number(a.price||0))}</b><div className="muted" style={{fontSize:12}}>invested</div>
-            </>}
+          <div style={{textAlign:'right'}}><b>{fmt(Number(a.blocked||0))}</b><div className="muted" style={{fontSize:12}}>blocked</div>
             {g!==null&&<div className={g>=0?'positive':'negative'} style={{fontSize:13}}>{g>=0?'+':''}{fmt(g)} gain</div>}</div>
         </div>
         <div style={{display:'flex',gap:8,marginTop:9,flexWrap:'wrap'}}>
